@@ -1,0 +1,35 @@
+name: Update calendar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['calendar.mjs', '.github/workflows/calendar.yml']
+  schedule:
+    - cron: '3-58/5 * * * *'
+permissions:
+  contents: write
+concurrency: calendar
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Render combined contributions
+        run: node calendar.mjs
+        env:
+          SECOND_USER: ${{ secrets.SECOND_USER }}
+      - name: Publish changes
+        run: |
+          if [ ! -f README.md ]; then
+            echo '![GitHub contributions](./contributions.svg)' > README.md
+          fi
+          git add README.md contributions.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh contribution calendar'
+          git push
